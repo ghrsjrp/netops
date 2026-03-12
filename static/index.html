@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NetOps — Network Operations</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+:root{
+  --bg:    #ffffff;
+  --bg2:   #f8fafc;
+  --bg3:   #f1f5f9;
+  --bd:    #e2e8f0;
+  --bd2:   #cbd5e1;
+  --bl:    #2563eb;
+  --bl2:   #1d4ed8;
+  --bl3:   #3b82f6;
+  --bll:   #eff6ff;
+  --blm:   #dbeafe;
+  --tx:    #0f172a;
+  --tx2:   #475569;
+  --tx3:   #94a3b8;
+  --gn:    #16a34a; --gn2:#dcfce7;
+  --rd:    #dc2626; --rd2:#fef2f2;
+  --yw:    #d97706; --yw2:#fefce8;
+  --pu:    #7c3aed; --pu2:#f5f3ff;
+  --mn:    'IBM Plex Mono',monospace;
+  --r:     5px;
+  --sh:    0 1px 3px rgba(0,0,0,.08);
+  --sh2:   0 4px 20px rgba(0,0,0,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans',sans-serif;font-size:13px;overflow:hidden}
+#app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:220px 1fr;height:100vh}
+
+/* TOPBAR */
+#tb{grid-column:1/-1;background:#fff;border-bottom:1.5px solid var(--bd);
+    display:flex;align-items:center;padding:0 16px;gap:10px;z-index:200;box-shadow:var(--sh)}
+.logo{display:flex;align-items:center;gap:8px;border-right:1px solid var(--bd);padding-right:12px;margin-right:4px}
+.logo-icon{width:30px;height:30px;background:var(--bl);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.logo-text{font-weight:700;font-size:15px;letter-spacing:-.3px;color:var(--tx)}
+.logo-sub{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--tx3)}
+.tb-stats{display:flex;gap:16px;margin-left:auto;align-items:center}
+.ts{font-size:11px;display:flex;align-items:center;gap:5px;color:var(--tx2)}
+.ts b{color:var(--tx);font-weight:700;font-family:var(--mn)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dg{background:var(--gn)}.dr{background:var(--rd)}.db{background:var(--bl)}.dy{background:var(--yw)}
+.tb-btn{padding:6px 12px;background:var(--bl);color:#fff;border:none;border-radius:var(--r);
+        font-size:11px;font-weight:600;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;
+        display:flex;align-items:center;gap:5px}
+.tb-btn:hover{background:var(--bl2)}
+
+/* SIDEBAR */
+#sb{background:var(--bg2);border-right:1px solid var(--bd);overflow-y:auto;padding:8px 0 20px}
+.sl{font-size:9px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
+    color:var(--tx3);padding:12px 14px 4px}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;
+    font-size:12px;font-weight:500;color:var(--tx2);border-left:3px solid transparent;transition:all .1s}
+.ni:hover{background:var(--bll);color:var(--bl)}
+.ni.active{background:var(--blm);color:var(--bl2);border-left-color:var(--bl);font-weight:600}
+.ni-ic{width:15px;text-align:center;font-size:14px;flex-shrink:0}
+.nbg{margin-left:auto;background:var(--bl);color:#fff;font-size:10px;font-family:var(--mn);
+     font-weight:700;padding:1px 6px;border-radius:10px;min-width:18px;text-align:center}
+.nbg.y{background:var(--yw)}.nbg.r{background:var(--rd)}.nbg.g{background:var(--gn)}
+
+/* MAIN */
+#main{overflow:hidden;position:relative}
+.pn{display:none;height:100%;flex-direction:column}
+.pn.on{display:flex}
+.ph{background:#fff;border-bottom:1px solid var(--bd);padding:10px 16px;
+    display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pt{font-size:14px;font-weight:700;color:var(--tx)}
+.pa{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pb{flex:1;overflow:auto;padding:16px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border:none;
+     border-radius:var(--r);cursor:pointer;font-size:12px;font-family:'IBM Plex Sans',sans-serif;
+     font-weight:600;transition:all .1s;white-space:nowrap;line-height:1}
+.bp{background:var(--bl);color:#fff}.bp:hover{background:var(--bl2)}
+.bg{background:#fff;color:var(--tx2);border:1px solid var(--bd2)}.bg:hover{border-color:var(--bl);color:var(--bl);background:var(--bll)}
+.br{background:#fff;color:var(--rd);border:1px solid var(--bd2)}.br:hover{background:var(--rd2);border-color:var(--rd)}
+.bsm{padding:5px 10px;font-size:11px}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.card-n{font-size:22px;font-weight:700;font-family:var(--mn);color:var(--tx)}
+.card-n.blue{color:var(--bl)}.card-n.green{color:var(--gn)}.card-n.red{color:var(--rd)}.card-n.yellow{color:var(--yw)}
+.card-l{font-size:11px;color:var(--tx2);margin-top:2px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+
+/* TABLE */
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{padding:8px 10px;text-align:left;color:var(--tx2);font-size:10px;
+       text-transform:uppercase;letter-spacing:.8px;border-bottom:2px solid var(--bd);font-weight:600}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.dt tr:hover td{background:var(--bg2)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+
+/* BADGES */
+.bj{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.up{background:var(--gn2);color:var(--gn)}.dn{background:var(--rd2);color:var(--rd)}
+.uk{background:var(--bg3);color:var(--tx2)}.wn{background:var(--yw2);color:var(--yw)}
+.vci{background:var(--blm);color:var(--bl2)}.vjn{background:var(--gn2);color:var(--gn)}
+.vhw{background:var(--rd2);color:var(--rd)}.vmt{background:var(--yw2);color:var(--yw)}
+
+/* FORMS */
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fm.full{grid-template-columns:1fr}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg.span2{grid-column:1/-1}
+.fl{font-size:11px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px}
+.fi{padding:7px 10px;border:1px solid var(--bd2);border-radius:var(--r);font-size:12px;
+    font-family:'IBM Plex Sans',sans-serif;color:var(--tx);background:#fff;outline:none;transition:border .1s}
+.fi:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+select.fi{cursor:pointer}
+
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;
+    align-items:center;justify-content:center}
+.mo.on{display:flex}
+.mb{background:#fff;border-radius:8px;width:560px;max-width:95vw;max-height:90vh;
+    overflow-y:auto;box-shadow:var(--sh2)}
+.mh{padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.mh h3{font-size:15px;font-weight:700;flex:1}
+.mc{padding:20px}
+.mf{padding:14px 20px;border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:8px}
+.x{cursor:pointer;font-size:18px;color:var(--tx3);line-height:1;padding:2px 6px;border-radius:3px}
+.x:hover{background:var(--bg3);color:var(--tx)}
+
+/* ALERT */
+.al{padding:10px 12px;border-radius:var(--r);font-size:12px;margin-bottom:12px;border-left:3px solid}
+.al.err{background:var(--rd2);border-color:var(--rd);color:var(--rd)}
+.al.ok{background:var(--gn2);border-color:var(--gn);color:var(--gn)}
+.al.inf{background:var(--blm);border-color:var(--bl);color:var(--bl2)}
+
+/* TOPOLOGY CANVAS */
+#topo-wrap{flex:1;position:relative;overflow:hidden;background:#fafafa}
+#topo-svg{width:100%;height:100%}
+.node circle{cursor:pointer;stroke-width:2.5;transition:r .2s}
+.node text{font-size:10px;font-family:var(--mn);fill:var(--tx);pointer-events:none;font-weight:500}
+.link{stroke:var(--bd2);stroke-width:1.8;marker-end:none}
+.link.ospf{stroke:var(--bl3);stroke-width:2}
+.link.l2{stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:4 3}
+.link.simulated-removed{stroke:var(--rd);stroke-width:2;stroke-dasharray:6 3;opacity:.7}
+.link-label{font-size:9px;font-family:var(--mn);fill:var(--tx3)}
+.node.selected circle{stroke:var(--rd)!important;stroke-width:3}
+.topo-controls{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
+.topo-controls .btn{padding:6px 10px;font-size:11px}
+.topo-legend{position:absolute;bottom:12px;left:12px;background:#fff;border:1px solid var(--bd);
+             border-radius:var(--r);padding:8px 12px;font-size:11px;box-shadow:var(--sh)}
+.leg-row{display:flex;align-items:center;gap:6px;margin-top:4px}
+.leg-line{width:20px;height:2px;display:inline-block}
+
+/* TERMINAL */
+#term{flex:1;display:flex;flex-direction:column;background:#0f172a;border-radius:6px;overflow:hidden;font-family:var(--mn);font-size:12px;min-height:300px}
+#term-out{flex:1;overflow-y:auto;padding:12px;color:#e2e8f0;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+#term-out .cmd{color:#60a5fa;font-weight:600}
+#term-out .err{color:#f87171}
+#term-in{display:flex;padding:8px 12px;border-top:1px solid #1e293b;gap:8px;align-items:center}
+#term-in span{color:#60a5fa;font-weight:600;flex-shrink:0}
+#term-cmd{flex:1;background:transparent;border:none;color:#e2e8f0;font-size:12px;font-family:var(--mn);outline:none}
+
+/* JOBS */
+.job-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:12px}
+.job-status{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase}
+.js-done{background:var(--gn2);color:var(--gn)}
+.js-run{background:var(--blm);color:var(--bl2)}
+.js-err{background:var(--rd2);color:var(--rd)}
+.js-pend{background:var(--bg3);color:var(--tx2)}
+
+/* SPF panel */
+.spf-path{background:var(--bll);border:1px solid var(--blm);border-radius:var(--r);
+          padding:10px 12px;margin-top:8px;font-family:var(--mn);font-size:11px}
+.spf-hop{display:inline-flex;align-items:center;gap:4px}
+.spf-arr{color:var(--tx3)}
+
+/* Sim panel */
+.sim-panel{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-top:12px}
+.sim-panel h4{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--tx)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:3px}
+
+/* Loading */
+.spin{width:16px;height:16px;border:2px solid var(--bd2);border-top-color:var(--bl);
+      border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOPBAR -->
+<div id="tb">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">NetOps</div>
+      <div class="logo-sub">Network Operations</div>
+    </div>
+  </div>
+  <div class="tb-stats">
+    <span class="ts"><span class="dot dg"></span>Online: <b id="s-up">–</b></span>
+    <span class="ts"><span class="dot dr"></span>Offline: <b id="s-dn">–</b></span>
+    <span class="ts"><span class="dot db"></span>Links L2: <b id="s-l2">–</b></span>
+    <span class="ts"><span class="dot dy"></span>OSPF Links: <b id="s-l3">–</b></span>
+    <span class="ts">LSAs: <b id="s-lsa">–</b></span>
+  </div>
+  <button class="tb-btn" onclick="addDevice()">+ Dispositivo</button>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sb">
+  <div class="sl">Monitor</div>
+  <div class="ni active" onclick="nav('dashboard')"><span class="ni-ic">◈</span>Dashboard</div>
+  <div class="ni" onclick="nav('devices')"><span class="ni-ic">⬡</span>Dispositivos <span class="nbg" id="nb-dev">0</span></div>
+  <div class="sl">Topologia</div>
+  <div class="ni" onclick="nav('topo-l2')"><span class="ni-ic">◉</span>Topologia L2</div>
+  <div class="ni" onclick="nav('topo-l3')"><span class="ni-ic">◎</span>Topologia OSPF</div>
+  <div class="nl" onclick="nav('ospf-sim')"><div class="ni" onclick="nav('ospf-sim')"><span class="ni-ic">⟁</span>Simulação OSPF</div></div>
+  <div class="sl">Dados</div>
+  <div class="ni" onclick="nav('lsdb')"><span class="ni-ic">≡</span>LSDB</div>
+  <div class="ni" onclick="nav('lldp')"><span class="ni-ic">⊹</span>LLDP Vizinhos</div>
+  <div class="sl">Operações</div>
+  <div class="ni" onclick="nav('terminal')"><span class="ni-ic">›_</span>Terminal SSH</div>
+  <div class="ni" onclick="nav('jobs')"><span class="ni-ic">⚙</span>Jobs <span class="nbg y" id="nb-jobs">0</span></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- DASHBOARD -->
+  <div class="pn on" id="pn-dashboard">
+    <div class="ph"><span class="pt">Dashboard</span>
+      <div class="pa"><button class="btn bp bsm" onclick="refreshAll()">↺ Atualizar</button></div>
+    </div>
+    <div class="pb">
+      <div class="cards">
+        <div class="card"><div class="card-n blue" id="d-total">–</div><div class="card-l">Dispositivos</div></div>
+        <div class="card"><div class="card-n green" id="d-up">–</div><div class="card-l">Online</div></div>
+        <div class="card"><div class="card-n red" id="d-dn">–</div><div class="card-l">Offline</div></div>
+        <div class="card"><div class="card-n" id="d-l2">–</div><div class="card-l">Links L2</div></div>
+        <div class="card"><div class="card-n" id="d-l3">–</div><div class="card-l">Links OSPF</div></div>
+        <div class="card"><div class="card-n" id="d-lsa">–</div><div class="card-l">LSAs OSPF</div></div>
+        <div class="card"><div class="card-n" id="d-nbr">–</div><div class="card-l">OSPF Adj.</div></div>
+        <div class="card"><div class="card-n" id="d-lldp">–</div><div class="card-l">LLDP Vizinhos</div></div>
+      </div>
+      <div style="background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--tx)">Dispositivos Recentes</div>
+        <table class="dt" id="d-devtable"><thead><tr>
+          <th>Host</th><th>IP</th><th>Vendor</th><th>Status</th><th>Último Acesso</th><th></th>
+        </tr></thead><tbody id="d-devtbody"></tbody></table>
+      </div>
+      <div id="d-jobs-wrap" style="background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:12px">Jobs Recentes</div>
+        <div id="d-jobs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEVICES -->
+  <div class="pn" id="pn-devices">
+    <div class="ph"><span class="pt">Dispositivos</span>
+      <div class="pa">
+        <button class="btn bg bsm" onclick="collectAll()">⚡ Coletar Todos</button>
+        <button class="btn bg bsm" onclick="showAutoDiscover()">🔍 Auto-Descobrir</button>
+        <button class="btn bp bsm" onclick="addDevice()">+ Adicionar</button>
+      </div>
+    </div>
+    <div class="pb">
+      <div id="devs-alert"></div>
+      <table class="dt"><thead><tr>
+        <th>Hostname</th><th>IP / Porta</th><th>Vendor</th><th>Tipo</th><th>Proto</th>
+        <th>Status</th><th>Último Acesso</th><th style="text-align:right">Ações</th>
+      </tr></thead><tbody id="devs-body"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TOPO L2 -->
+  <div class="pn" id="pn-topo-l2">
+    <div class="ph"><span class="pt">Topologia L2 — LLDP/CDP</span>
+      <div class="pa">
+        <button class="btn bg bsm" onclick="loadTopo('l2')">↺ Recarregar</button>
+      </div>
+    </div>
+    <div id="topo-l2-wrap" class="topo-wrap" style="flex:1;position:relative;overflow:hidden;background:#f8fafc">
+      <svg id="svg-l2" style="width:100%;height:100%"></svg>
+      <div class="topo-controls">
+        <button class="btn bg bsm" onclick="zoomFit('l2')">⤢ Fit</button>
+        <button class="btn bg bsm" onclick="topoLayout('l2')">⊞ Layout</button>
+      </div>
+      <div class="topo-legend">
+        <b style="font-size:11px">Legenda</b>
+        <div class="leg-row"><span class="leg-line" style="border-top:2px dashed #94a3b8"></span> Link L2 (dispositivos cadastrados)</div>
+        <div class="leg-row"><span class="leg-line" style="border-top:2px dashed #86efac"></span> Link L2 (vizinho externo — não cadastrado)</div>
+        <div class="leg-row" style="display:flex;align-items:center;gap:5px;margin-top:4px">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:2px dashed #16a34a;flex-shrink:0"></span> Vizinho externo (LLDP)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPO OSPF -->
+  <div class="pn" id="pn-topo-l3">
+    <div class="ph"><span class="pt">Topologia OSPF — LSA Router</span>
+      <div class="pa">
+        <label style="font-size:11px;color:var(--tx2);display:flex;align-items:center;gap:4px">
+          <input type="checkbox" id="show-metrics" onchange="renderOspf()"> Métricas
+        </label>
+        <button class="btn bg bsm" onclick="loadOspfGraph()">↺ Recarregar</button>
+      </div>
+    </div>
+    <div id="topo-l3-wrap" style="flex:1;position:relative;overflow:hidden;background:#f8fafc">
+      <svg id="svg-l3" style="width:100%;height:100%"></svg>
+      <div class="topo-controls">
+        <button class="btn bg bsm" onclick="zoomFit('l3')">⤢ Fit</button>
+        <button class="btn bg bsm" onclick="topoLayout('l3')">⊞ Layout</button>
+      </div>
+      <div class="topo-legend">
+        <b style="font-size:11px">Legenda</b>
+        <div class="leg-row"><span class="leg-line" style="background:var(--bl3);height:2px"></span> Link OSPF (P2P)</div>
+        <div class="leg-row" style="font-size:10px;color:var(--tx3);margin-top:2px">Clique num nó para SPF</div>
+      </div>
+    </div>
+    <!-- SPF Panel -->
+    <div id="spf-panel" style="display:none;background:#fff;border-top:1px solid var(--bd);padding:12px 16px;max-height:180px;overflow-y:auto;flex-shrink:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700">SPF — Caminhos a partir de <code id="spf-src" style="color:var(--bl)">–</code></span>
+        <button class="btn bg bsm" onclick="closeSpf()">✕</button>
+      </div>
+      <div id="spf-results"></div>
+    </div>
+  </div>
+
+  <!-- OSPF SIM -->
+  <div class="pn" id="pn-ospf-sim">
+    <div class="ph"><span class="pt">Simulação OSPF</span></div>
+    <div class="pb">
+      <div id="sim-alert"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="sim-panel">
+          <h4>🔴 Simular Rompimento de Link</h4>
+          <p style="font-size:11px;color:var(--tx2);margin-bottom:10px">Remove o link e recalcula todas as rotas OSPF</p>
+          <div class="fm">
+            <div class="fg"><label class="fl">Router ID Origem</label><input class="fi" id="sf-src" placeholder="10.0.0.1"></div>
+            <div class="fg"><label class="fl">Router ID Destino</label><input class="fi" id="sf-dst" placeholder="10.0.0.2"></div>
+          </div>
+          <button class="btn br bsm" style="margin-top:10px;width:100%" onclick="simFailure()">Simular Rompimento</button>
+        </div>
+        <div class="sim-panel">
+          <h4>⚙ Simular Alteração de Custo</h4>
+          <p style="font-size:11px;color:var(--tx2);margin-bottom:10px">Altera métrica do link e recalcula rotas</p>
+          <div class="fm">
+            <div class="fg"><label class="fl">Router ID Origem</label><input class="fi" id="sc-src" placeholder="10.0.0.1"></div>
+            <div class="fg"><label class="fl">Router ID Destino</label><input class="fi" id="sc-dst" placeholder="10.0.0.2"></div>
+            <div class="fg"><label class="fl">Novo Custo</label><input class="fi" id="sc-cost" type="number" placeholder="100"></div>
+          </div>
+          <button class="btn bp bsm" style="margin-top:10px;width:100%" onclick="simCost()">Simular Custo</button>
+        </div>
+      </div>
+      <div id="sim-result" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <!-- LSDB -->
+  <div class="pn" id="pn-lsdb">
+    <div class="ph"><span class="pt">OSPF LSDB — Link State Database</span>
+      <div class="pa"><input class="fi" id="lsdb-filter" placeholder="Filtrar router-id..." style="width:200px" oninput="filterLsdb()"></div>
+    </div>
+    <div class="pb">
+      <table class="dt"><thead><tr>
+        <th>Adv. Router</th><th>Área</th><th>Links</th><th>Age</th><th>Dispositivo</th><th></th>
+      </tr></thead><tbody id="lsdb-body"></tbody></table>
+    </div>
+  </div>
+
+  <!-- LLDP -->
+  <div class="pn" id="pn-lldp">
+    <div class="ph"><span class="pt">LLDP / CDP — Vizinhos</span></div>
+    <div class="pb">
+      <table class="dt"><thead><tr>
+        <th>Dispositivo</th><th>Porta Local</th><th>Porta Vizinho</th><th>Vizinho</th><th>IP Vizinho</th>
+      </tr></thead><tbody id="lldp-body"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TERMINAL -->
+  <div class="pn" id="pn-terminal">
+    <div class="ph"><span class="pt">Terminal SSH</span>
+      <div class="pa">
+        <select class="fi bsm" id="term-dev" style="width:220px"></select>
+      </div>
+    </div>
+    <div class="pb" style="display:flex;flex-direction:column;gap:0;padding-bottom:0;height:100%">
+      <div id="term" style="flex:1">
+        <div id="term-out"><span style="color:var(--tx3)">Selecione um dispositivo e pressione Enter para conectar...</span></div>
+        <div id="term-in">
+          <span>›</span>
+          <input id="term-cmd" placeholder="comando..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOBS -->
+  <div class="pn" id="pn-jobs">
+    <div class="ph"><span class="pt">Jobs de Coleta</span>
+      <div class="pa"><button class="btn bg bsm" onclick="loadJobs()">↺ Atualizar</button></div>
+    </div>
+    <div class="pb">
+      <div id="jobs-list"></div>
+    </div>
+  </div>
+
+</div><!-- #main -->
+</div><!-- #app -->
+
+<!-- MODAL: ADD/EDIT DEVICE -->
+<div class="mo" id="mo-dev">
+  <div class="mb">
+    <div class="mh"><h3 id="mo-title">Adicionar Dispositivo</h3><span class="x" onclick="closeMo()">✕</span></div>
+    <div class="mc">
+      <div id="mo-err"></div>
+      <div class="fm">
+        <div class="fg"><label class="fl">Hostname *</label><input class="fi" id="f-hostname" placeholder="SW-CORE-01"></div>
+        <div class="fg"><label class="fl">IP de Gerência *</label><input class="fi" id="f-ip" placeholder="192.168.1.1"></div>
+        <div class="fg"><label class="fl">Vendor *</label>
+          <select class="fi" id="f-vendor">
+            <option value="huawei">Huawei</option>
+            <option value="cisco">Cisco</option>
+            <option value="juniper">Juniper</option>
+            <option value="mikrotik">MikroTik</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Tipo</label>
+          <select class="fi" id="f-type">
+            <option value="switch">Switch</option>
+            <option value="router">Router</option>
+            <option value="firewall">Firewall</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Protocolo</label>
+          <select class="fi" id="f-proto"><option value="ssh">SSH</option><option value="telnet">Telnet</option></select>
+        </div>
+        <div class="fg"><label class="fl">Porta SSH</label><input class="fi" id="f-port" type="number" value="22"></div>
+        <div class="fg"><label class="fl">Usuário *</label><input class="fi" id="f-user" placeholder="admin"></div>
+        <div class="fg"><label class="fl">Senha *</label><input class="fi" id="f-pass" type="password" placeholder="••••••"></div>
+        <div class="fg"><label class="fl">Senha Enable</label><input class="fi" id="f-enable" type="password" placeholder="(opcional)"></div>
+        <div class="fg"><label class="fl">Site / Localização</label><input class="fi" id="f-site" placeholder="default"></div>
+        <div class="fg span2"><label class="fl">Descrição</label><input class="fi" id="f-desc" placeholder="(opcional)"></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn bg" onclick="closeMo()">Cancelar</button>
+      <button class="btn bp" id="mo-save-btn" onclick="saveDevice()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LSDB DETAIL -->
+<div class="mo" id="mo-lsdb">
+  <div class="mb" style="width:700px">
+    <div class="mh"><h3>Detalhes LSA</h3><span class="x" onclick="document.getElementById('mo-lsdb').classList.remove('on')">✕</span></div>
+    <div class="mc"><pre id="lsdb-detail" style="font-family:var(--mn);font-size:11px;white-space:pre-wrap;color:var(--tx);background:var(--bg2);padding:12px;border-radius:4px;max-height:500px;overflow:auto"></pre></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════════════════
+const S = {
+  devices: [],
+  ospfGraph: {nodes:[], edges:[], areas:[]},
+  l2Graph: {devices:[], links:[]},
+  lsdbData: [],
+  lldpData: [],
+  jobs: [],
+  simulations: [],
+  sims: {l2: null, l3: null},   // D3 simulations
+  editId: null,
+  jobPoll: null,
+};
+
+const API = (path, opts) =>
+  fetch('/api' + path, {
+    headers: {'Content-Type':'application/json'},
+    ...opts
+  }).then(r => r.json());
+
+// ════════════════════════════════════════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════════════════════════════════════════
+const PANELS = ['dashboard','devices','topo-l2','topo-l3','ospf-sim','lsdb','lldp','terminal','jobs'];
+function nav(id) {
+  PANELS.forEach(p => {
+    document.getElementById(`pn-${p}`).classList.toggle('on', p === id);
+    document.querySelector(`.ni[onclick="nav('${p}')"]`)?.classList.toggle('active', p === id);
+  });
+  if (id === 'dashboard')  refreshAll();
+  if (id === 'topo-l2')    loadTopo('l2');
+  if (id === 'topo-l3')    loadOspfGraph();
+  if (id === 'lsdb')       loadLsdb();
+  if (id === 'lldp')       loadLldp();
+  if (id === 'jobs')       loadJobs();
+  if (id === 'terminal')   loadTermDevs();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// STATS / REFRESH
+// ════════════════════════════════════════════════════════════════════════════
+async function refreshAll() {
+  const [st, devs, jobs] = await Promise.all([
+    API('/stats'), API('/devices'), API('/jobs?limit=10')
+  ]);
+  S.devices = devs;
+
+  // Topbar
+  document.getElementById('s-up').textContent  = st.devices.up;
+  document.getElementById('s-dn').textContent  = st.devices.down;
+  document.getElementById('s-l2').textContent  = st.topology.l2_links;
+  document.getElementById('s-l3').textContent  = st.topology.l3_links;
+  document.getElementById('s-lsa').textContent = st.topology.lsdb_lsas;
+
+  // Dashboard cards
+  document.getElementById('d-total').textContent = st.devices.total;
+  document.getElementById('d-up').textContent    = st.devices.up;
+  document.getElementById('d-dn').textContent    = st.devices.down;
+  document.getElementById('d-l2').textContent    = st.topology.l2_links;
+  document.getElementById('d-l3').textContent    = st.topology.l3_links;
+  document.getElementById('d-lsa').textContent   = st.topology.lsdb_lsas;
+  document.getElementById('d-nbr').textContent   = st.topology.ospf_nbrs;
+  document.getElementById('d-lldp').textContent  = st.topology.lldp_nbrs;
+
+  // Sidebar badges
+  document.getElementById('nb-dev').textContent  = devs.length;
+  const running = jobs.filter(j=>j.status==='running').length;
+  document.getElementById('nb-jobs').textContent = running || jobs.length;
+  document.getElementById('nb-jobs').className   = 'nbg' + (running ? ' y' : '');
+
+  // Device table
+  const tbody = document.getElementById('d-devtbody');
+  tbody.innerHTML = devs.slice(0,8).map(d => `
+    <tr>
+      <td><b>${d.hostname}</b></td>
+      <td style="font-family:var(--mn)">${d.mgmt_ip}</td>
+      <td>${vendorBadge(d.vendor)}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td style="color:var(--tx3);font-family:var(--mn);font-size:11px">${d.last_seen ? d.last_seen.slice(0,16) : '–'}</td>
+      <td class="acts">
+        <button class="btn bg bsm" onclick="collectDevice(${d.id})">⚡ Coletar</button>
+      </td>
+    </tr>`).join('');
+
+  // Jobs
+  S.jobs = jobs;
+  renderJobs(jobs, 'd-jobs');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DEVICES PAGE
+// ════════════════════════════════════════════════════════════════════════════
+async function loadDevices() {
+  const devs = await API('/devices');
+  S.devices = devs;
+  const tbody = document.getElementById('devs-body');
+  tbody.innerHTML = devs.map(d => `
+    <tr>
+      <td><b>${d.hostname}</b>${d.description ? `<br><span style="font-size:10px;color:var(--tx3)">${d.description}</span>`:''}
+      </td>
+      <td style="font-family:var(--mn)">${d.mgmt_ip}:${d.port||22}</td>
+      <td>${vendorBadge(d.vendor)}</td>
+      <td style="color:var(--tx2)">${d.device_type||'–'}</td>
+      <td>${d.proto||'ssh'}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td style="color:var(--tx3);font-family:var(--mn);font-size:11px">${d.last_seen ? d.last_seen.slice(0,16) : '–'}</td>
+      <td class="acts">
+        <button class="btn bg bsm" title="Ping TCP" onclick="pingDevice(${d.id})">🔁</button>
+        <button class="btn bg bsm" title="Coletar tudo" onclick="collectDevice(${d.id})">⚡</button>
+        <button class="btn bg bsm" title="Editar" onclick="editDevice(${d.id})">✎</button>
+        <button class="btn br bsm" title="Remover" onclick="delDevice(${d.id})">✕</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function collectAll() {
+  const devs = await API('/devices');
+  for (const d of devs) {
+    await API(`/devices/${d.id}/collect`, {method:'POST', body:JSON.stringify({type:'full'})});
+  }
+  showAlert('devs-alert', `Coleta iniciada para ${devs.length} dispositivo(s)`, 'ok');
+  startJobPoll();
+}
+
+async function collectDevice(id) {
+  const r = await API(`/devices/${id}/collect`, {method:'POST', body:JSON.stringify({type:'full'})});
+  showAlert('devs-alert', `Job #${r.job_id} criado`, 'ok');
+  startJobPoll();
+}
+
+async function pingDevice(id) {
+  const r = await API(`/devices/${id}/ping`);
+  const d = S.devices.find(x=>x.id===id);
+  showAlert('devs-alert', `${d?.hostname||id}: ${r.reachable ? '✓ Acessível':'✗ Inacessível'}`,
+            r.reachable ? 'ok' : 'err');
+  loadDevices();
+}
+
+async function delDevice(id) {
+  if (!confirm('Remover dispositivo?')) return;
+  await API(`/devices/${id}`, {method:'DELETE'});
+  loadDevices();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MODAL ADD/EDIT DEVICE
+// ════════════════════════════════════════════════════════════════════════════
+function addDevice() {
+  S.editId = null;
+  document.getElementById('mo-title').textContent = 'Adicionar Dispositivo';
+  document.getElementById('mo-save-btn').textContent = 'Adicionar';
+  ['hostname','ip','user','pass','enable','site','desc'].forEach(f =>
+    document.getElementById('f-'+f).value = '');
+  document.getElementById('f-port').value = '22';
+  document.getElementById('f-vendor').value = 'huawei';
+  document.getElementById('f-type').value = 'switch';
+  document.getElementById('f-proto').value = 'ssh';
+  document.getElementById('mo-err').innerHTML = '';
+  document.getElementById('mo-dev').classList.add('on');
+}
+
+async function editDevice(id) {
+  const d = await API(`/devices/${id}`);
+  S.editId = id;
+  document.getElementById('mo-title').textContent = 'Editar Dispositivo';
+  document.getElementById('mo-save-btn').textContent = 'Salvar';
+  document.getElementById('f-hostname').value = d.hostname;
+  document.getElementById('f-ip').value = d.mgmt_ip;
+  document.getElementById('f-vendor').value = d.vendor;
+  document.getElementById('f-type').value = d.device_type || 'switch';
+  document.getElementById('f-proto').value = d.proto || 'ssh';
+  document.getElementById('f-port').value = d.port || 22;
+  document.getElementById('f-user').value = d.username;
+  document.getElementById('f-pass').value = d.password;
+  document.getElementById('f-enable').value = d.enable_pass || '';
+  document.getElementById('f-site').value = d.site || 'default';
+  document.getElementById('f-desc').value = d.description || '';
+  document.getElementById('mo-err').innerHTML = '';
+  document.getElementById('mo-dev').classList.add('on');
+}
+
+async function saveDevice() {
+  const payload = {
+    hostname:    document.getElementById('f-hostname').value.trim(),
+    mgmt_ip:     document.getElementById('f-ip').value.trim(),
+    vendor:      document.getElementById('f-vendor').value,
+    device_type: document.getElementById('f-type').value,
+    proto:       document.getElementById('f-proto').value,
+    port:        parseInt(document.getElementById('f-port').value) || 22,
+    username:    document.getElementById('f-user').value.trim(),
+    password:    document.getElementById('f-pass').value,
+    enable_pass: document.getElementById('f-enable').value,
+    site:        document.getElementById('f-site').value || 'default',
+    description: document.getElementById('f-desc').value,
+  };
+  const err = document.getElementById('mo-err');
+  for (const f of ['hostname','mgmt_ip','username','password']) {
+    if (!payload[f]) {
+      err.innerHTML = `<div class="al err">Campo obrigatório: ${f}</div>`;
+      return;
+    }
+  }
+  try {
+    if (S.editId) {
+      await API(`/devices/${S.editId}`, {method:'PUT', body:JSON.stringify(payload)});
+    } else {
+      await API('/devices', {method:'POST', body:JSON.stringify(payload)});
+    }
+    closeMo();
+    loadDevices();
+    refreshAll();
+  } catch(e) {
+    err.innerHTML = `<div class="al err">${e.message}</div>`;
+  }
+}
+
+function closeMo() {
+  document.getElementById('mo-dev').classList.remove('on');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOPOLOGY — L2
+// ════════════════════════════════════════════════════════════════════════════
+async function loadTopo(type) {
+  const data = await API(`/topology?type=${type}`);
+  if (type === 'l2') { S.l2Graph = data; renderL2(data); }
+}
+
+function renderL2(data) {
+  const svg = d3.select('#svg-l2');
+  svg.selectAll('*').remove();
+  const {width, height} = document.getElementById('topo-l2-wrap').getBoundingClientRect();
+
+  // Nós cadastrados
+  const allNodes = (data.devices||[]).map(d => ({
+    id: 'dev_'+d.id, label: d.hostname||d.mgmt_ip,
+    vendor: d.vendor||'', status: d.status||'unknown', external: false,
+  }));
+  // Nós externos (vizinhos LLDP não cadastrados)
+  (data.external_nodes||[]).forEach(e => allNodes.push({
+    id: 'ext_'+e.id,
+    label: e.name.length>22 ? e.name.slice(0,20)+'…' : e.name,
+    fullname: e.name, vendor:'', status:'external', external:true,
+  }));
+
+  const allLinks = (data.links||[]).map(l=>({
+    source:'dev_'+l.src_device, target:'dev_'+l.dst_device,
+    src_port:l.src_port||'', dst_port:l.dst_port||'', type:l.link_type||'l2',
+  }));
+  (data.external_links||[]).forEach(l=>allLinks.push({
+    source:'dev_'+l.src_device, target:'ext_'+l.dst_external,
+    src_port:l.src_port||'', dst_port:l.dst_port||'', type:'l2-ext',
+  }));
+
+  if (!allNodes.length) {
+    svg.append('text').attr('x', width/2).attr('y', height/2)
+       .attr('text-anchor','middle').attr('fill','#94a3b8')
+       .text('Sem dados L2. Rode "Coletar Todos" primeiro.');
+    return;
+  }
+  renderGraph(svg, width, height, allNodes, allLinks, 'l2', 'l2');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOPOLOGY — OSPF
+// ════════════════════════════════════════════════════════════════════════════
+async function loadOspfGraph() {
+  const g = await API('/topology/ospf');
+  S.ospfGraph = g;
+  renderOspf();
+}
+
+function renderOspf(overrideGraph) {
+  const g = overrideGraph || S.ospfGraph;
+  const svg = d3.select('#svg-l3');
+  svg.selectAll('*').remove();
+  const wrap = document.getElementById('topo-l3-wrap');
+  const {width, height} = wrap.getBoundingClientRect();
+  if (!g.nodes.length) {
+    svg.append('text').attr('x', width/2).attr('y', height/2)
+       .attr('text-anchor','middle').attr('fill','#94a3b8')
+       .text('Sem LSAs. Rode "Coletar Todos" para coletar LSDB.');
+    return;
+  }
+  const showM = document.getElementById('show-metrics').checked;
+  // Convert edges to links for D3 (uses node ids)
+  const nodeData2 = g.nodes.map(n=>({
+    id: n.id, label: n.label||n.hostname||n.id,
+    hostname: n.hostname||'', area: n.area||'0',
+    status:'ospf', vendor:'', external:false,
+  }));
+  const linkData2 = g.edges.map(e=>({
+    source: e.src, target: e.dst, metric:e.metric||1,
+    src_ip:e.src_ip||'', dst_ip:e.dst_ip||'', type:'ospf',
+  }));
+  renderGraph(svg, width, height, nodeData2, linkData2, 'l3', 'ospf', {
+    showMetrics: showM,
+    onNodeClick: (d) => runSpf(d.id),
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// D3 GRAPH RENDERER (shared for L2 and L3)
+// ════════════════════════════════════════════════════════════════════════════
+function renderGraph(svg, W, H, nodes, links, svgId, linkClass, opts={}) {
+  const {showMetrics=false, onNodeClick=null} = opts;
+
+  // Nodes já vêm normalizados pelo chamador
+  const nodeData = nodes.map(n => ({...n}));
+  const idSet = new Set(nodeData.map(n => n.id));
+  const linkData = links.map(l => ({
+    ...l,
+    source: String(l.source||''),
+    target: String(l.target||''),
+    metric: l.metric||1,
+    type:   l.type||l.link_type||linkClass,
+  })).filter(l => idSet.has(l.source) && idSet.has(l.target));
+
+  // Zoom
+  const zoom = d3.zoom().scaleExtent([0.1,4])
+    .on('zoom', e => g.attr('transform', e.transform));
+  svg.call(zoom);
+  const g = svg.append('g');
+
+  // Force simulation
+  const sim = d3.forceSimulation(nodeData)
+    .force('link', d3.forceLink(linkData).id(d=>d.id).distance(110).strength(.6))
+    .force('charge', d3.forceManyBody().strength(-300))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide(32));
+  S.sims[svgId] = sim;
+
+  // Links
+  const link = g.append('g').selectAll('line').data(linkData).enter()
+    .append('line')
+    .attr('class', d => `link ${d.type}`)
+    .attr('stroke-width', d => d.type==='ospf' ? 2.5 : 1.5)
+    .attr('stroke', d => {
+      if (d.type==='ospf')    return '#3b82f6';
+      if (d.type==='l2-ext')  return '#86efac';
+      return '#94a3b8';
+    })
+    .attr('stroke-dasharray', d => {
+      if (d.type==='l2')     return '4 3';
+      if (d.type==='l2-ext') return '3 4';
+      return null;
+    })
+    .attr('opacity', d => d.type==='l2-ext' ? 0.7 : 1);
+
+  // Link labels (metrics)
+  const linkLabel = showMetrics ? g.append('g').selectAll('text').data(linkData).enter()
+    .append('text').attr('class','link-label').attr('text-anchor','middle')
+    .text(d => d.metric) : null;
+
+  // Nodes
+  const node = g.append('g').selectAll('g').data(nodeData).enter()
+    .append('g').attr('class','node')
+    .call(d3.drag()
+      .on('start', (e,d) => { if(!e.active) sim.alphaTarget(.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on('drag',  (e,d) => { d.fx=e.x; d.fy=e.y; })
+      .on('end',   (e,d) => { if(!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; }))
+    .on('click', onNodeClick ? (e,d) => { e.stopPropagation(); onNodeClick(d); } : null);
+
+  const COLORS = {cisco:'#3b82f6',huawei:'#dc2626',juniper:'#16a34a',mikrotik:'#d97706',
+                  ospf:'#7c3aed','':'#6366f1'};
+  const FILL = {up:'#dbeafe',down:'#fef2f2',ospf:'#f5f3ff',external:'#f0fdf4',unknown:'#f1f5f9'};
+  const STROKE = {up:'#2563eb',down:'#dc2626',ospf:'#7c3aed',external:'#16a34a',unknown:'#94a3b8'};
+
+  node.append('circle')
+    .attr('r', d => d.external ? 12 : 16)
+    .attr('fill',   d => d.external ? '#f0fdf4' : (FILL[d.status]||'#f1f5f9'))
+    .attr('stroke', d => d.external ? '#16a34a' : (COLORS[d.vendor]||STROKE[d.status]||'#6366f1'))
+    .attr('stroke-width', d => d.external ? 1.5 : 2.5)
+    .attr('stroke-dasharray', d => d.external ? '3 2' : null);
+
+  node.append('text').attr('dy','.35em').attr('text-anchor','middle')
+    .style('font-size','8px').style('font-weight','700')
+    .style('fill', d => d.external ? '#16a34a' : (COLORS[d.vendor]||STROKE[d.status]||'#6366f1'))
+    .text(d => {
+      if (d.status==='ospf') return 'OS';
+      if (d.external) return 'EX';
+      return d.vendor ? d.vendor.slice(0,2).toUpperCase() : '??';
+    });
+
+  node.append('text').attr('dy', d => d.external ? '24' : '30')
+    .attr('text-anchor','middle')
+    .style('font-size', d => d.external ? '9px' : '10px')
+    .style('font-weight', d => d.external ? '400' : '500')
+    .style('fill', d => d.external ? '#64748b' : '#0f172a')
+    .text(d => d.label.length > 16 ? d.label.slice(0,14)+'…' : d.label);
+
+  node.append('title').text(d => `${d.fullname||d.label}\n${d.id}`);
+
+  sim.on('tick', () => {
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+        .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    if (linkLabel) linkLabel
+      .attr('x',d=>(d.source.x+d.target.x)/2)
+      .attr('y',d=>(d.source.y+d.target.y)/2-5)
+    node.attr('transform',d=>`translate(${d.x},${d.y})`);
+  });
+
+  S[`_zoom_${svgId}`] = zoom;
+  S[`_svg_${svgId}`]  = svg;
+}
+
+function zoomFit(id) {
+  const svg = S[`_svg_${id}`];
+  const zoom = S[`_zoom_${id}`];
+  if (!svg||!zoom) return;
+  const {width:W, height:H} = document.getElementById(`topo-${id}-wrap`).getBoundingClientRect();
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W/2,H/2).scale(0.8).translate(-W/2,-H/2));
+}
+
+function topoLayout(id) {
+  if (S.sims[id]) { S.sims[id].alpha(0.5).restart(); }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// SPF
+// ════════════════════════════════════════════════════════════════════════════
+async function runSpf(sourceId) {
+  document.getElementById('spf-src').textContent = sourceId;
+  document.getElementById('spf-panel').style.display = 'block';
+  const r = await API('/ospf/spf', {method:'POST', body:JSON.stringify({source:sourceId})});
+  const results = r.paths || {};
+  const html = Object.entries(results).sort((a,b)=>a[1].cost-b[1].cost).map(([dst,info]) => `
+    <div class="spf-path">
+      <b style="color:var(--tx2)">${dst}</b>
+      <span style="float:right;font-weight:700;color:var(--bl)">custo ${info.cost}</span><br>
+      ${info.path.map((h,i) => `<span class="spf-hop">${i>0?'<span class="spf-arr">→</span>':''}${h}</span>`).join('')}
+    </div>`).join('');
+  document.getElementById('spf-results').innerHTML = html || '<div class="al inf">Sem caminhos encontrados</div>';
+}
+
+function closeSpf() {
+  document.getElementById('spf-panel').style.display = 'none';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// SIMULAÇÕES OSPF
+// ════════════════════════════════════════════════════════════════════════════
+async function simFailure() {
+  const src = document.getElementById('sf-src').value.trim();
+  const dst = document.getElementById('sf-dst').value.trim();
+  if (!src||!dst) { showAlert('sim-alert','Preencha src e dst','err'); return; }
+  const r = await API('/ospf/simulate/failure', {method:'POST', body:JSON.stringify({src,dst})});
+  renderSimResult(r, `Rompimento: ${src} ↔ ${dst}`);
+}
+
+async function simCost() {
+  const src  = document.getElementById('sc-src').value.trim();
+  const dst  = document.getElementById('sc-dst').value.trim();
+  const cost = parseInt(document.getElementById('sc-cost').value);
+  if (!src||!dst||!cost) { showAlert('sim-alert','Preencha todos os campos','err'); return; }
+  const r = await API('/ospf/simulate/cost', {method:'POST', body:JSON.stringify({src,dst,cost})});
+  renderSimResult(r, `Custo ${src} ↔ ${dst} = ${cost}`);
+  // Re-render graph with modified topology
+  if (r.modified_graph) renderOspf(r.modified_graph);
+}
+
+function renderSimResult(r, title) {
+  const div = document.getElementById('sim-result');
+  const spf = r.spf_results || {};
+  const keys = Object.keys(spf);
+  if (!keys.length) { div.innerHTML = '<div class="al inf">Sem dados de SPF para exibir.</div>'; return; }
+  // Show paths from first router that has changes
+  const srcKey = keys[0];
+  const paths = spf[srcKey] || {};
+  const html = `
+    <div style="background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:14px">
+      <div style="font-weight:700;margin-bottom:10px;color:var(--tx)">Resultado: ${title}</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:10px">SPF calculado de: <code>${srcKey}</code></div>
+      ${Object.entries(paths).sort((a,b)=>a[1].cost-b[1].cost).slice(0,20).map(([dst,info]) => `
+        <div class="spf-path" style="margin-bottom:6px">
+          <b>${dst}</b> <span style="float:right;color:var(--bl);font-weight:700">custo ${info.cost}</span><br>
+          ${info.path.join(' → ')}
+        </div>`).join('')}
+    </div>`;
+  div.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// LSDB
+// ════════════════════════════════════════════════════════════════════════════
+async function loadLsdb() {
+  const [lsas, devs] = await Promise.all([
+    fetch('/api/devices').then(r=>r.json()).then(async devs => {
+      const all = [];
+      for (const d of devs) {
+        const ls = await API(`/devices/${d.id}/ospf/lsdb`);
+        ls.forEach(l => l._dev_hostname = d.hostname);
+        all.push(...ls);
+      }
+      return all;
+    }),
+    API('/devices'),
+  ]);
+  S.lsdbData = lsas;
+  renderLsdb(lsas);
+}
+
+// Simpler: fetch from global lsdb endpoint
+async function loadLsdb() {
+  const devs = await API('/devices');
+  const allLsas = [];
+  for (const d of devs) {
+    const ls = await API(`/devices/${d.id}/ospf/lsdb`);
+    ls.forEach(l => { l._hostname = d.hostname; l._dev_id = d.id; });
+    allLsas.push(...ls);
+  }
+  S.lsdbData = allLsas;
+  renderLsdb(allLsas);
+}
+
+function renderLsdb(lsas) {
+  document.getElementById('lsdb-body').innerHTML = lsas.map(l => `
+    <tr>
+      <td style="font-family:var(--mn)">${l.adv_router}</td>
+      <td>${l.area||'0'}</td>
+      <td>${(l.links||[]).length}</td>
+      <td>${l.age||0}s</td>
+      <td><span style="color:var(--tx2)">${l._hostname||'–'}</span></td>
+      <td><button class="btn bg bsm" onclick="showLsaDetail(${JSON.stringify(JSON.stringify(l)).slice(1,-1)})">Links</button></td>
+    </tr>`).join('');
+}
+
+function showLsaDetail(json) {
+  try {
+    const l = JSON.parse(json);
+    document.getElementById('lsdb-detail').textContent =
+      `Adv Router: ${l.adv_router}\nÁrea: ${l.area}\nAge: ${l.age}s\n\nLinks:\n` +
+      (l.links||[]).map(lk =>
+        `  Link ID:   ${lk.link_id}\n  Link Data: ${lk.link_data}\n  Tipo:      ${lk.link_type}\n  Métrica:   ${lk.metric}\n`
+      ).join('\n');
+    document.getElementById('mo-lsdb').classList.add('on');
+  } catch(e) {}
+}
+
+function filterLsdb() {
+  const q = document.getElementById('lsdb-filter').value.toLowerCase();
+  renderLsdb(S.lsdbData.filter(l =>
+    l.adv_router.includes(q) || (l._hostname||'').toLowerCase().includes(q)));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// LLDP
+// ════════════════════════════════════════════════════════════════════════════
+async function loadLldp() {
+  const devs = await API('/devices');
+  const all = [];
+  for (const d of devs) {
+    const ns = await API(`/devices/${d.id}/lldp`);
+    ns.forEach(n => n._hostname = d.hostname);
+    all.push(...ns);
+  }
+  S.lldpData = all;
+  document.getElementById('lldp-body').innerHTML = all.map(n => `
+    <tr>
+      <td><b>${n._hostname}</b></td>
+      <td style="font-family:var(--mn)">${n.local_port||'–'}</td>
+      <td style="font-family:var(--mn)">${n.neighbor_port||'–'}</td>
+      <td>${n.neighbor_name||'–'}</td>
+      <td style="font-family:var(--mn);color:var(--tx2)">${n.neighbor_ip||'–'}</td>
+    </tr>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TERMINAL
+// ════════════════════════════════════════════════════════════════════════════
+async function loadTermDevs() {
+  const devs = await API('/devices');
+  const sel = document.getElementById('term-dev');
+  sel.innerHTML = '<option value="">Selecione dispositivo...</option>' +
+    devs.map(d => `<option value="${d.id}">${d.hostname} (${d.mgmt_ip})</option>`).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('term-cmd');
+  if (inp) inp.addEventListener('keydown', async e => {
+    if (e.key !== 'Enter') return;
+    const cmd = inp.value.trim();
+    const did = document.getElementById('term-dev').value;
+    const out = document.getElementById('term-out');
+    if (!cmd) return;
+    if (!did) { out.innerHTML += `<div class="err">Selecione um dispositivo primeiro</div>`; return; }
+    inp.value = '';
+    out.innerHTML += `<div><span class="cmd">› ${cmd}</span></div>`;
+    out.innerHTML += `<div style="color:#94a3b8"><span class="spin"></span> executando...</div>`;
+    out.scrollTop = out.scrollHeight;
+    try {
+      const r = await API(`/devices/${did}/command`, {
+        method:'POST', body:JSON.stringify({command:cmd})
+      });
+      out.lastChild.remove();
+      out.innerHTML += `<div>${escHtml(r.output||'(sem output)')}</div>`;
+    } catch(e) {
+      out.lastChild.remove();
+      out.innerHTML += `<div class="err">${e.message}</div>`;
+    }
+    out.scrollTop = out.scrollHeight;
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// JOBS
+// ════════════════════════════════════════════════════════════════════════════
+async function loadJobs() {
+  const jobs = await API('/jobs?limit=50');
+  S.jobs = jobs;
+  renderJobs(jobs, 'jobs-list');
+}
+
+function renderJobs(jobs, containerId) {
+  const el = document.getElementById(containerId);
+  if (!jobs.length) { el.innerHTML = '<div style="color:var(--tx3);font-size:12px">Nenhum job</div>'; return; }
+  el.innerHTML = jobs.map(j => {
+    const d = S.devices.find(x => x.id === j.device_id);
+    const st = {done:'js-done',running:'js-run',error:'js-err',pending:'js-pend'}[j.status]||'js-pend';
+    return `<div class="job-row">
+      <span class="job-status ${st}">${j.status}</span>
+      <span style="font-weight:600">${d?.hostname||'#'+j.device_id}</span>
+      <span style="color:var(--tx2)">${j.job_type}</span>
+      <span style="color:var(--tx3);font-family:var(--mn);font-size:11px;margin-left:auto">${j.created_at?.slice(0,16)||''}</span>
+      ${j.status==='error'?`<button class="btn br bsm" onclick="showJobError(${j.id})">Ver erro</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+async function showJobError(jid) {
+  const j = await API(`/jobs/${jid}`);
+  alert(j.error || 'Sem detalhes de erro');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// JOB POLLING
+// ════════════════════════════════════════════════════════════════════════════
+function startJobPoll() {
+  if (S.jobPoll) clearInterval(S.jobPoll);
+  S.jobPoll = setInterval(async () => {
+    const jobs = await API('/jobs?limit=20');
+    const running = jobs.filter(j=>j.status==='running').length;
+    document.getElementById('nb-jobs').textContent = running || jobs.length;
+    document.getElementById('nb-jobs').className = 'nbg' + (running ? ' y' : '');
+    if (!running) { clearInterval(S.jobPoll); S.jobPoll=null; refreshAll(); }
+  }, 3000);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════════════════════
+function vendorBadge(v) {
+  const m = {cisco:'vci',juniper:'vjn',huawei:'vhw',mikrotik:'vmt'};
+  return `<span class="bj ${m[v]||'uk'}">${v||'?'}</span>`;
+}
+function statusBadge(s) {
+  const m = {up:'up',down:'dn',unknown:'uk'};
+  const l = {up:'Online',down:'Offline',unknown:'Desconhecido'};
+  return `<span class="bj ${m[s]||'uk'}">${l[s]||s}</span>`;
+}
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<div class="al ${type}">${msg}</div>`;
+  setTimeout(() => el.innerHTML = '', 5000);
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════════════════
+refreshAll();
+setInterval(refreshAll, 60000);
+</script>
+
+<!-- MODAL: AUTO-DISCOVER -->
+<div class="mo" id="mo-autodiscover">
+  <div class="mb" style="width:500px">
+    <div class="mh">
+      <h3>🔍 Auto-Descoberta via LLDP</h3>
+      <span class="x" onclick="document.getElementById('mo-autodiscover').classList.remove('on')">✕</span>
+    </div>
+    <div class="mc">
+      <div class="al inf" style="margin-bottom:14px">
+        O sistema irá acessar o dispositivo selecionado, coletar os vizinhos LLDP,
+        tentar conectar em cada vizinho com as mesmas credenciais e cadastrar
+        automaticamente os que responderem. Repete até a profundidade configurada.
+      </div>
+      <div class="fm">
+        <div class="fg span2">
+          <label class="fl">Dispositivo Semente (ponto de partida)</label>
+          <select class="fi" id="ad-seed"></select>
+        </div>
+        <div class="fg">
+          <label class="fl">Profundidade máxima</label>
+          <select class="fi" id="ad-depth">
+            <option value="2">2 saltos</option>
+            <option value="3" selected>3 saltos</option>
+            <option value="4">4 saltos</option>
+            <option value="6">6 saltos (rede grande)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Usuário (se diferente)</label>
+          <input class="fi" id="ad-user" placeholder="(herda do dispositivo)">
+        </div>
+        <div class="fg span2">
+          <label class="fl">Senha (se diferente)</label>
+          <input class="fi" id="ad-pass" type="password" placeholder="(herda do dispositivo)">
+        </div>
+      </div>
+      <div id="ad-result" style="margin-top:14px"></div>
+    </div>
+    <div class="mf">
+      <button class="btn bg" onclick="document.getElementById('mo-autodiscover').classList.remove('on')">Fechar</button>
+      <button class="btn bp" id="ad-btn" onclick="runAutoDiscover()">▶ Iniciar Descoberta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function showAutoDiscover() {
+  const devs = await API('/devices');
+  const sel = document.getElementById('ad-seed');
+  sel.innerHTML = devs.map(d=>
+    `<option value="${d.id}">${d.hostname} (${d.mgmt_ip})</option>`).join('');
+  document.getElementById('ad-result').innerHTML = '';
+  document.getElementById('mo-autodiscover').classList.add('on');
+}
+
+async function runAutoDiscover() {
+  const did   = document.getElementById('ad-seed').value;
+  const depth = parseInt(document.getElementById('ad-depth').value);
+  const user  = document.getElementById('ad-user').value.trim();
+  const pass  = document.getElementById('ad-pass').value;
+  const btn   = document.getElementById('ad-btn');
+  const res   = document.getElementById('ad-result');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Descobrindo...';
+  res.innerHTML = '<div class="al inf">Iniciando BFS... pode levar alguns minutos dependendo do tamanho da rede.</div>';
+
+  const body = { max_depth: depth };
+  if (user && pass) body.credentials = { username: user, password: pass };
+
+  try {
+    const r = await fetch(`/api/devices/${did}/autodiscover`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    }).then(x=>x.json());
+
+    const ok  = r.discovered||[];
+    const err = r.failed||[];
+    res.innerHTML = `
+      <div class="al ok" style="margin-bottom:8px">
+        ✓ Concluído — <b>${ok.length}</b> dispositivo(s) descoberto(s), ${err.length} falha(s)
+      </div>
+      ${ok.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px">Novos dispositivos:</div>
+        ${ok.map(d=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--bd);font-size:12px">
+          <span class="dot dg"></span>
+          <b>${d.hostname}</b>
+          <span style="font-family:var(--mn);color:var(--tx2)">${d.ip}</span>
+          <span style="margin-left:auto;color:var(--tx3)">depth ${d.depth}</span>
+        </div>`).join('')}` : ''}
+      ${err.length ? `<div style="font-size:11px;color:var(--tx3);margin-top:8px">
+        Não acessíveis (${err.length}): ${err.slice(0,5).map(e=>e.name||e.ip).join(', ')}${err.length>5?'...':''}
+      </div>` : ''}`;
+    if (ok.length) { loadDevices(); refreshAll(); }
+  } catch(e) {
+    res.innerHTML = `<div class="al err">Erro: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Iniciar Descoberta';
+  }
+}
+</script>
+
+</body>
+</html>

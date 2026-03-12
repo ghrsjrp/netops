@@ -1,0 +1,19 @@
+[Unit]
+Description=NetOps - Network Operations Center
+After=network.target
+
+[Service]
+Type=simple
+User=netops
+WorkingDirectory=/opt/netops
+Environment="NETOPS_HOST=0.0.0.0"
+Environment="NETOPS_PORT=8080"
+Environment="NETOPS_DB=/opt/netops/data/netops.db"
+ExecStart=/opt/netops/venv/bin/python3 /opt/netops/main.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
